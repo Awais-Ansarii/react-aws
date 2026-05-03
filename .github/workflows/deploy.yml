@@ -1,0 +1,82 @@
+name: Deploy to Aws
+
+on:
+  push:
+   branches:
+     - main
+     - staging
+
+jobs:
+  deploy-to-production:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Add host to known Hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+        shell: /usr/bin/bash -e {0}
+
+        env: 
+          HOST: ${{ secrets.PROD_HOST }}
+
+      - name: Deployment
+        run: |
+          echo "$KEY" > private_key.pem
+          chmod 600 private_key.pem
+          ssh -i private_key.pem ubuntu@$HOST "
+            cd react-aws && git pull origin main && npm install && npm run build
+          "
+          rm private_key.pem
+        shell: /usr/bin/bash -e {0}
+
+        env:
+          HOST: ${{ secrets.PROD_HOST }}
+          KEY: ${{ secrets.PROD_KEY }}
+
+
+
+  deploy-to-staging:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/staging'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Add host to known Hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+        shell: /usr/bin/bash -e {0}
+
+        env: 
+          HOST: ${{ secrets.PROD_HOST }}
+
+      - name: Deployment
+        run: |
+          echo "$KEY" > private_key.pem
+          chmod 600 private_key.pem
+          ssh -i private_key.pem ubuntu@$HOST "
+            cd react-aws && git pull origin staging && npm install && npm run build
+          "
+          rm private_key.pem
+        shell: /usr/bin/bash -e {0}
+
+        env:
+          HOST: ${{ secrets.PROD_HOST }}
+          KEY: ${{ secrets.PROD_KEY }}
